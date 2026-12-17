@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WIFI LAB ADMIN</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="container">
+  <h1>WIFI LAB ADMIN</h1>
+
+  <h3>Nombre del portal</h3>
+
+  <input id="name" placeholder="Nuevo nombre">
+
+  <button onclick="saveName()">Guardar nombre</button>
+
+  <h3>Historial de pruebas</h3>
+
+  <button onclick="loadEvents()">Actualizar</button>
+
+  <div id="events"></div>
+</main>
+
+<script>
+async function saveName() {
+  const response = await fetch("/api/admin/config", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      name: document.getElementById("name").value
+    })
+  });
+
+  alert(response.ok ? "Nombre actualizado" : "Error");
+}
+
+async function loadEvents() {
+  const response = await fetch("/api/admin/events");
+
+  if (!response.ok) {
+    alert("No se pudo consultar el historial");
+    return;
+  }
+
+  const events = await response.json();
+  const container = document.getElementById("events");
+
+  container.replaceChildren();
+
+  events.forEach(event => {
+    const p = document.createElement("p");
+    p.textContent =
+      "#" + event.id + " | " +
+      event.result + " | " +
+      new Date(event.created_at).toLocaleString();
+
+    container.appendChild(p);
+  });
+}
+</script>
+
+</body>
+</html>
