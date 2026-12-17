@@ -14,56 +14,107 @@
 
   <h3>Nombre del portal</h3>
 
-  <input id="name" placeholder="Nuevo nombre">
+  <input
+    id="name"
+    type="text"
+    maxlength="32"
+    placeholder="Nuevo nombre"
+  >
 
-  <button onclick="saveName()">Guardar nombre</button>
+  <button id="saveButton">Guardar nombre</button>
+
+  <p id="status"></p>
 
   <h3>Historial de pruebas</h3>
 
-  <button onclick="loadEvents()">Actualizar</button>
+  <button id="refreshButton">Actualizar</button>
 
   <div id="events"></div>
 </main>
 
 <script>
+const statusBox = document.getElementById("status");
+const eventsBox = document.getElementById("events");
+
 async function saveName() {
-  const response = await fetch("/api/admin/config", {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      name: document.getElementById("name").value
-    })
-  });
+  const name = document.getElementById("name").value.trim();
 
-  alert(response.ok ? "Nombre actualizado" : "Error");
-}
-
-async function loadEvents() {
-  const response = await fetch("/api/admin/events");
-
-  if (!response.ok) {
-    alert("No se pudo consultar el historial");
+  if (!name) {
+    statusBox.textContent = "Escribe un nombre.";
     return;
   }
 
-  const events = await response.json();
-  const container = document.getElementById("events");
+  try {
+    const response = await fetch("/api/admin/config", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name })
+    });
 
-  container.replaceChildren();
+    if (response.status === 401 || response.status === 403) {
+      statusBox.textContent = "No tienes autorización.";
+      return;
+    }
 
-  events.forEach(event => {
-    const p = document.createElement("p");
-    p.textContent =
-      "#" + event.id + " | " +
-      event.result + " | " +
-      new Date(event.created_at).toLocaleString();
+    if (!response.ok) {
+      throw new Error("Error al guardar");
+    }
 
-    container.appendChild(p);
-  });
+    statusBox.textContent = "Nombre actualizado correctamente.";
+  } catch (error) {
+    statusBox.textContent = error.message;
+  }
 }
+
+async function loadEvents() {
+  try {
+    const response = await fetch("/api/admin/events");
+
+    if (response.status === 401 || response.status === 403) {
+      eventsBox.textContent = "Acceso administrativo no autorizado.";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("No se pudo consultar el historial.");
+    }
+
+    const events = await response.json();
+
+    eventsBox.replaceChildren();
+
+    if (!events.length) {
+      eventsBox.textContent = "Todavía no hay registros.";
+      return;
+    }
+
+    events.forEach(event => {
+      const p = document.createElement("p");
+
+      p.textContent =
+        "#" + event.id + " | " +
+        event.result + " | " +
+        new Date(event.created_at).toLocaleString();
+
+      eventsBox.appendChild(p);
+    });
+
+  } catch (error) {
+    eventsBox.textContent = error.message;
+  }
+}
+
+document.getElementById("saveButton")
+  .addEventListener("click", saveName);
+
+document.getElementById("refreshButton")
+  .addEventListener("click", loadEvents);
+
+loadEvents();
 </script>
 
 </body>
-</html>
+  </html>
+  
