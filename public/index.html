@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WIFI LAB</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="container">
+    <div class="wifi-icon">◉</div>
+
+    <h1 id="networkName">WIFI LAB</h1>
+
+    <p>Conéctate a nuestra red</p>
+
+    <form id="demoForm">
+      <input
+        type="password"
+        id="code"
+        placeholder="Contraseña"
+        maxlength="50"
+        required
+      >
+
+      <button type="submit">Conectar</button>
+    </form>
+
+    <p id="message"></p>
+  </main>
+
+  <script>
+    async function loadConfig() {
+      const response = await fetch("/api/config");
+      const data = await response.json();
+
+      document.getElementById("networkName").textContent =
+        data.portal_name;
+    }
+
+    document.getElementById("demoForm")
+      .addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const input = document.getElementById("code");
+        const message = document.getElementById("message");
+
+        try {
+          const response = await fetch("/api/demo", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ code: input.value })
+          });
+
+          const data = await response.json();
+          message.textContent = data.message;
+          input.value = "";
+        } catch {
+          message.textContent = "Error de conexión";
+        }
+      });
+
+    loadConfig();
+  </script>
+
+</body>
+</html>
